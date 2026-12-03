@@ -34,7 +34,30 @@ namespace Jatify.MapTeleport
                 if (ZNet.instance.LocalPlayerIsAdminOrHost()) return true;
                 var me = UserInfo.GetLocalUser().UserId;
                 var list = ZNet.instance.GetAdminList();
-                return list != null && (list.Contains(me.ToString()) || list.Contains(me.m_userID.ToString()));
+                return list != null && (list.Contains(me.ToString()) || list.Contains(me.m_userID.ToString())) || JotunnAdmin;
+            }
+        }
+
+        // With Jotunn on the host, Valheim's admin list reaches a joining client before the client listens for it (Jotunn
+        // holds the handshake back, not the list), so an admin's list stays empty. Jotunn tells its own clients who is an
+        // admin: ask it when it is installed. No reference to Jotunn: looked up by name, once.
+        private static System.Func<bool> _jotunn; private static bool _jotunnAsked;
+        private static bool JotunnAdmin
+        {
+            get
+            {
+                if (!_jotunnAsked)
+                {
+                    _jotunnAsked = true;
+                    try
+                    {
+                        var t = System.Type.GetType("Jotunn.Managers.SynchronizationManager, Jotunn");
+                        var inst = t?.GetProperty("Instance")?.GetValue(null); var prop = t?.GetProperty("PlayerIsAdmin");
+                        if (inst != null && prop != null) _jotunn = () => (bool)prop.GetValue(inst);
+                    }
+                    catch (System.Exception e) { Log.Info("Jotunn's admin status is not readable: " + e.Message); }
+                }
+                return _jotunn != null && _jotunn();
             }
         }
     }
