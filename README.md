@@ -8,11 +8,12 @@ A GM-style **Teleport here** on the map, for server admins.
 - You arrive at once, with no loading screen: you are held in place while the area loads, then set down on its ground, with no fall damage.
 - Right-clicking a **pin** still removes it, as in vanilla. The menu closes on Esc, a click elsewhere, or when the map closes.
 - **Admins only:** the host, or a player on the server's `adminlist.txt`. Everyone else's map works as usual.
+- **Everyone can teleport:** an admin's card has a switch under the button. Turn it on and every player who has MapTeleport can teleport too, handy for skipping a corpse run with friends. Turn it off again from the same card. The setting is saved with the world.
 - Moves you there directly, not with the `goto` console command, so the world is not flagged as cheated.
 
 ![Right-click on the map: the spot's coordinates and Teleport here](https://raw.githubusercontent.com/imdizmo/MapTeleport/main/screenshots/teleport.webp)
 
-Client-side; nothing is needed on the server. Works on its own: with Jatify UI installed the card has Jatify's look, without it Valheim's.
+Client-side; nothing is needed on the server. Each player who wants to teleport needs MapTeleport installed. Works on its own: with Jatify UI installed the card has Jatify's look, without it Valheim's.
 
 ## Credits
 

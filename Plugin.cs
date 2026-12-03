@@ -7,9 +7,9 @@ using UnityEngine.UI;
 namespace Jatify.MapTeleport
 {
     // GM-style "Teleport here": right-click an empty spot on the large map and a small card offers to take you there.
-    // Right-clicking a pin still removes it, as in vanilla. Only for the host or a server admin (adminlist.txt); for
-    // everyone else the map behaves as before. Works on its own: with Jatify UI the card has Jatify's look, without it
-    // Valheim's (JatifyLook).
+    // Right-clicking a pin still removes it, as in vanilla. For the host or a server admin (adminlist.txt), and for
+    // everyone while an admin has switched "Everyone can teleport" on (#1); otherwise the map behaves as before. Works on
+    // its own: with Jatify UI the card has Jatify's look, without it Valheim's (JatifyLook).
     [BepInPlugin(Guid, "MapTeleport", "1.2.0")]
     [BepInDependency("jatify.ui", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
@@ -25,6 +25,13 @@ namespace Jatify.MapTeleport
 
         private void Update() { Menu.Tick(); Instant.Tick(); }
         private void OnDestroy() { Menu.Destroy(); _harmony?.UnpatchSelf(); }   // a reload (ScriptEngine) must not leave the old copy's map hook behind
+
+        // "Everyone can teleport": a world global key, so Valheim saves it with the world and sends it to every player;
+        // nothing is needed on the server. ponytail: honour system, like the rest of this client-side mod.
+        internal const string EveryoneKey = "jatify_mapteleport_everyone";
+        internal static bool Everyone => ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey(EveryoneKey);
+        internal static void SetEveryone(bool on) { if (on) ZoneSystem.instance?.SetGlobalKey(EveryoneKey); else ZoneSystem.instance?.RemoveGlobalKey(EveryoneKey); }
+        internal static bool CanTeleport => CanAdmin || Everyone;
 
         internal static bool CanAdmin
         {
@@ -70,7 +77,7 @@ namespace Jatify.MapTeleport
         {
             var t = Traverse.Create(__instance);
             if (t.Method("GetClosestPinToCursor").GetValue<Minimap.PinData>() != null) return;   // vanilla removes it
-            if (!Plugin.CanAdmin || Player.m_localPlayer == null) return;
+            if (!Plugin.CanTeleport || Player.m_localPlayer == null) return;
             var world = t.Method("ScreenToWorldPoint", new[] { typeof(Vector3) }).GetValue<Vector3>((Vector3)ZInput.pointerPosition);
             Menu.Open(__instance, world);
         }
@@ -115,7 +122,8 @@ namespace Jatify.MapTeleport
 
     internal static class Menu
     {
-        private const float W = 260f, H = 48f;
+        private const float W = 260f, Row = 48f, SwitchRow = 40f;
+        private static float H = Row;
         private static RectTransform _root;
         private static Vector3 _target;
         private static Minimap _map;
@@ -142,7 +150,8 @@ namespace Jatify.MapTeleport
         // design (world map): a glass card, the spot in mono on the left, a "Teleport here" button on the right
         private static void Build(Minimap map, Vector3 world)
         {
-            bool jatify = JatifyLook.On;
+            bool jatify = JatifyLook.On, admin = Plugin.CanAdmin;
+            H = admin ? Row + SwitchRow : Row;
             var vanillaFont = map.m_biomeNameLarge != null ? map.m_biomeNameLarge.font : TMP_Settings.defaultFontAsset;
             Color glass = JatifyLook.Color("glass", new Color(0.09f, 0.09f, 0.1f, 0.94f)), line = JatifyLook.Color("glassLine", new Color(1f, 1f, 1f, 0.15f));
             Color button = JatifyLook.Color("raised2", new Color(0.2f, 0.2f, 0.22f, 1f)), dim = JatifyLook.Color("dim", new Color(0.75f, 0.75f, 0.78f));
@@ -155,7 +164,7 @@ namespace Jatify.MapTeleport
             Box(_root, glass, line, 10, jatify);
 
             var xy = Text(_root, $"x {world.x:0} · z {world.z:0}", JatifyLook.Font("mono", vanillaFont), 12f, dim);
-            Place(xy.rectTransform, 12f, 0f, 120f, H); xy.alignment = TextAlignmentOptions.MidlineLeft;
+            Place(xy.rectTransform, 12f, 0f, 120f, Row); xy.alignment = TextAlignmentOptions.MidlineLeft;
 
             // the button: Valheim's portal picture and the label, its width from the label
             var label = Text(null, "Teleport here", JatifyLook.Font("medium", vanillaFont), 12.5f, Color.white);
@@ -169,6 +178,24 @@ namespace Jatify.MapTeleport
             var portal = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab("portal_wood")?.GetComponent<Piece>()?.m_icon : null;
             if (portal != null) { var ic = Img(br, portal, Color.white); ic.preserveAspect = true; Place(ic.rectTransform, 8f, 7f, 18f, 18f); }
             label.transform.SetParent(br, false); Place(label.rectTransform, 32f, 0f, bw - 32f, 32f); label.alignment = TextAlignmentOptions.MidlineLeft;
+            if (admin) Switch(map, vanillaFont, line, dim, jatify);
+        }
+
+        // admins only: "Everyone can teleport", a line under the spot; the whole line is the button
+        private static void Switch(Minimap map, TMP_FontAsset vanillaFont, Color line, Color dim, bool jatify)
+        {
+            bool on = Plugin.Everyone;
+            var sep = Img(_root, null, line); Place(sep.rectTransform, 8f, Row, W - 16f, 1f);
+            var b = new GameObject("Everyone", typeof(RectTransform)); var br = (RectTransform)b.transform; br.SetParent(_root, false);
+            Place(br, 8f, Row + 4f, W - 16f, SwitchRow - 10f);
+            var face = Box(br, new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 0f), 6, jatify);
+            var btn = b.AddComponent<Button>(); btn.targetGraphic = face;
+            var cb = btn.colors; cb.highlightedColor = new Color(1f, 1f, 1f, 0.08f); cb.normalColor = cb.selectedColor = new Color(1f, 1f, 1f, 0f); cb.pressedColor = new Color(1f, 1f, 1f, 0.14f); btn.colors = cb;
+            btn.onClick.AddListener(() => { Plugin.SetEveryone(!on); Log.Info($"everyone can teleport: {!on}"); Close(); });
+            var t = Text(br, "Everyone can teleport", JatifyLook.Font("medium", vanillaFont), 12f, dim);
+            Place(t.rectTransform, 4f, 0f, W - 80f, SwitchRow - 10f); t.alignment = TextAlignmentOptions.MidlineLeft;
+            var v = Text(br, on ? "On" : "Off", JatifyLook.Font("medium", vanillaFont), 12f, on ? JatifyLook.Color("accent", new Color(1f, 0.6f, 0.2f)) : dim);
+            Place(v.rectTransform, W - 16f - 52f, 0f, 48f, SwitchRow - 10f); v.alignment = TextAlignmentOptions.MidlineRight;
         }
 
         // a rounded fill and its outline with Jatify, a plain fill without
@@ -205,7 +232,7 @@ namespace Jatify.MapTeleport
         {
             Close();
             var p = Player.m_localPlayer;
-            if (p == null || !Plugin.CanAdmin) return;
+            if (p == null || !Plugin.CanTeleport) return;
             // Start a little above the generated ground (or the water); Instant holds you there until the area has loaded.
             float ground = WorldGenerator.instance != null ? WorldGenerator.instance.GetHeight(_target.x, _target.z) : _target.y;
             var dest = new Vector3(_target.x, Mathf.Max(ground, ZoneSystem.instance != null ? ZoneSystem.instance.m_waterLevel : 30f) + 2f, _target.z);
