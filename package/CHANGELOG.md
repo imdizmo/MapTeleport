@@ -4,6 +4,7 @@
 
 - Everyone can teleport: the host or an admin has a switch on the map card. Turn it on and every player with MapTeleport can teleport too. It is saved with the world, and nothing is needed on the server (#1).
 - Admins are recognised when the host runs Jotunn. An admin's right-click did nothing there.
+- No teleport card beyond the world's edge. The corners of the map lie outside the world, and teleporting there killed you.
 
 ## 1.2.0
 

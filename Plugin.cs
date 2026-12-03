@@ -32,6 +32,8 @@ namespace Jatify.MapTeleport
         internal static bool Everyone => ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey(EveryoneKey);
         internal static void SetEveryone(bool on) { if (on) ZoneSystem.instance?.SetGlobalKey(EveryoneKey); else ZoneSystem.instance?.RemoveGlobalKey(EveryoneKey); }
         internal static bool CanTeleport => CanAdmin || Everyone;
+        // Valheim's world is a disc of 10,000 m; past about 10,400 m the edge takes you
+        internal static bool InWorld(Vector3 p) => p.x * p.x + p.z * p.z <= 10000f * 10000f;
 
         internal static bool CanAdmin
         {
@@ -79,6 +81,8 @@ namespace Jatify.MapTeleport
             if (t.Method("GetClosestPinToCursor").GetValue<Minimap.PinData>() != null) return;   // vanilla removes it
             if (!Plugin.CanTeleport || Player.m_localPlayer == null) return;
             var world = t.Method("ScreenToWorldPoint", new[] { typeof(Vector3) }).GetValue<Vector3>((Vector3)ZInput.pointerPosition);
+            // the map square's corners lie beyond the world's edge, where Valheim kills whoever arrives: no card there
+            if (!Plugin.InWorld(world)) return;
             Menu.Open(__instance, world);
         }
     }
