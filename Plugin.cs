@@ -10,7 +10,7 @@ namespace Jatify.MapTeleport
     // Right-clicking a pin still removes it, as in vanilla. For the host or a server admin (adminlist.txt), and for
     // everyone while an admin has switched "Everyone can teleport" on (#1); otherwise the map behaves as before. Works on
     // its own: with Jatify UI the card has Jatify's look, without it Valheim's (JatifyLook).
-    [BepInPlugin(Guid, "MapTeleport", "1.2.0")]
+    [BepInPlugin(Guid, "MapTeleport", "1.3.0")]
     [BepInDependency("jatify.ui", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
     {

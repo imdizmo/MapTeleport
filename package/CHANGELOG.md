@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- Everyone can teleport: the host or an admin has a switch on the map card. Turn it on and every player with MapTeleport can teleport too. It is saved with the world, and nothing is needed on the server (#1).
+- Admins are recognised when the host runs Jotunn. An admin's right-click did nothing there.
+
 ## 1.2.0
 
 - Instant teleport: no loading screen. You are held in place while the area loads, then set on its ground with no fall damage.
